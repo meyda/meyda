@@ -55,6 +55,34 @@ describe("applyWindow", () => {
   });
 });
 
+describe("createChromaFilterBank", () => {
+  const chromaIndexOfTone = (numFilters, frequency, sampleRate, bufferSize) => {
+    const bin = Math.round((frequency * bufferSize) / sampleRate);
+    const ampSpectrum = new Float32Array(bufferSize / 2);
+    for (let i = Math.max(1, bin - 1); i <= bin + 1; i++) {
+      ampSpectrum[i] = 1;
+    }
+    const bank = util.createChromaFilterBank(
+      numFilters,
+      sampleRate,
+      bufferSize
+    );
+    const chroma = bank.map((row) =>
+      ampSpectrum.reduce((acc, v, j) => acc + v * row[j], 0)
+    );
+    return chroma.indexOf(Math.max(...chroma));
+  };
+
+  test("puts middle C on the first band with more than 12 bands", () => {
+    expect(chromaIndexOfTone(12, 261.626, 44100, 4096)).toBe(0);
+    expect(chromaIndexOfTone(24, 261.626, 44100, 4096)).toBe(0);
+  });
+
+  test("keeps A440 nine semitones above C for 24 bands", () => {
+    expect(chromaIndexOfTone(24, 440, 44100, 4096)).toBe(18);
+  });
+});
+
 describe("frame", () => {
   test("returns the expected number of frames for hop size < buffer size", () => {
     const frames = util.frame(new Array(2048).fill(0), 1024, 512);
